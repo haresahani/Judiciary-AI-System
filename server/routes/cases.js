@@ -5,18 +5,65 @@ const { auth, adminAuth } = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const router = express.Router();
 
+const DISPUTE_TYPES = [
+  'CONSUMER_DISPUTE',
+  'PROPERTY_DISPUTE',
+  'EMPLOYMENT_DISPUTE',
+  'CONTRACT_DISPUTE',
+  'FAMILY_DISPUTE',
+  'FINANCIAL_DISPUTE',
+  'OTHER'
+];
+
+function parsePersonJson(fieldLabel) {
+  return (value) => {
+    if (value == null || value === '') {
+      throw new Error(`${fieldLabel} is required`);
+    }
+    let parsed;
+    try {
+      parsed = typeof value === 'string' ? JSON.parse(value) : value;
+    } catch {
+      throw new Error(`Invalid ${fieldLabel} JSON`);
+    }
+    if (!parsed || typeof parsed !== 'object') {
+      throw new Error(`Invalid ${fieldLabel} data`);
+    }
+    const { name, email, mobile, address } = parsed;
+    if (!name || !String(name).trim()) {
+      throw new Error(`${fieldLabel} name is required`);
+    }
+    const emailStr = String(email || '').trim();
+    if (!emailStr) {
+      throw new Error(`${fieldLabel} email is required`);
+    }
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailStr);
+    if (!emailOk) {
+      throw new Error(`Valid ${fieldLabel} email is required`);
+    }
+    const mobileStr = String(mobile || '').trim();
+    if (!/^[6-9]\d{9}$/.test(mobileStr)) {
+      throw new Error(`Valid ${fieldLabel} mobile is required`);
+    }
+    if (!address || !String(address).trim()) {
+      throw new Error(`${fieldLabel} address is required`);
+    }
+    return true;
+  };
+}
+
 // @route   POST /api/cases
 // @desc    Create a new case
+// Multipart sends complainant/respondent as JSON strings (see JSON.parse below).
 router.post('/', auth, upload.array('evidenceFiles', 5), [
-  body('complainant.name').trim().notEmpty().withMessage('Complainant name is required'),
-  body('complainant.email').isEmail().withMessage('Valid complainant email is required'),
-  body('complainant.mobile').matches(/^[6-9]\d{9}$/).withMessage('Valid complainant mobile is required'),
-  body('complainant.address').trim().notEmpty().withMessage('Complainant address is required'),
-  body('respondent.name').trim().notEmpty().withMessage('Respondent name is required'),
-  body('respondent.email').isEmail().withMessage('Valid respondent email is required'),
-  body('respondent.mobile').matches(/^[6-9]\d{9}$/).withMessage('Valid respondent mobile is required'),
-  body('respondent.address').trim().notEmpty().withMessage('Respondent address is required'),
-  body('disputeType').isIn(['CONSUMER_DISPUTE', 'PROPERTY_DISPUTE', 'EMPLOYMENT_DISPUTE', 'CONTRACT_DISPUTE', 'FAMILY_DISPUTE', 'FINANCIAL_DISPUTE', 'OTHER']).withMessage('Valid dispute type is required'),
+  body('complainant').custom(parsePersonJson('Complainant')),
+  body('respondent').custom(parsePersonJson('Respondent')),
+  body('disputeType')
+    .notEmpty()
+    .withMessage('Dispute type is required')
+    .customSanitizer((v) => String(v).trim().toUpperCase())
+    .isIn(DISPUTE_TYPES)
+    .withMessage('Valid dispute type is required'),
   body('description').trim().notEmpty().withMessage('Description is required').isLength({ max: 5000 }).withMessage('Description cannot exceed 5000 characters')
 ], async (req, res) => {
   try {

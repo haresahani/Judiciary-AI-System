@@ -61,30 +61,24 @@ const useCaseStore = create((set, get) => ({
     }
   },
 
-  // Create new case
+  // Create new case (multipart: nested parties as JSON strings for multer + JSON.parse on server)
   createCase: async (caseData) => {
     set({ isLoading: true, error: null });
     try {
       const formData = new FormData();
-      
-      // Add all case data
-      Object.keys(caseData).forEach(key => {
-        if (key === 'evidenceFiles') {
-          caseData[key].forEach(file => {
-            formData.append('evidenceFiles', file);
-          });
-        } else if (typeof caseData[key] === 'object') {
-          formData.append(key, JSON.stringify(caseData[key]));
-        } else {
-          formData.append(key, caseData[key]);
-        }
+      const { complainant, respondent, disputeType, description, evidenceFiles = [] } = caseData;
+
+      formData.append('complainant', JSON.stringify(complainant));
+      formData.append('respondent', JSON.stringify(respondent));
+      formData.append('disputeType', String(disputeType).trim().toUpperCase());
+      formData.append('description', description);
+
+      evidenceFiles.forEach((file) => {
+        formData.append('evidenceFiles', file);
       });
 
-      const response = await axios.post('/api/cases', formData, {
-        headers: {
-          'Content-Type': 'multipart/form-data'
-        }
-      });
+      // Do not set Content-Type: browser/axios must add multipart boundary automatically
+      const response = await axios.post('/api/cases', formData);
       
       if (response.data.success) {
         const newCase = response.data.data.case;
