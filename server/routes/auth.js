@@ -3,6 +3,7 @@ const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
 const User = require('../models/User');
 const { auth } = require('../middleware/auth');
+const { INDIAN_LANGUAGE_CODES, DEFAULT_LANGUAGE } = require('../constants/indianLanguages');
 
 const router = express.Router();
 
@@ -19,7 +20,11 @@ router.post('/register', [
   body('name').trim().notEmpty().withMessage('Name is required'),
   body('email').isEmail().withMessage('Please enter a valid email'),
   body('mobile').matches(/^[6-9]\d{9}$/).withMessage('Please enter a valid 10-digit mobile number'),
-  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long')
+  body('password').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long'),
+  body('preferredLanguage')
+    .optional()
+    .isIn(INDIAN_LANGUAGE_CODES)
+    .withMessage('Invalid language selection')
 ], async (req, res) => {
   try {
     const errors = validationResult(req);
@@ -31,7 +36,7 @@ router.post('/register', [
       });
     }
 
-    const { name, email, mobile, password } = req.body;
+    const { name, email, mobile, password, preferredLanguage } = req.body;
 
     // Check if user already exists
     const existingUser = await User.findOne({
@@ -50,7 +55,8 @@ router.post('/register', [
       name,
       email,
       mobile,
-      password
+      password,
+      preferredLanguage: preferredLanguage || DEFAULT_LANGUAGE
     });
 
     await user.save();
@@ -145,6 +151,46 @@ router.post('/login', [
     });
   }
 });
+
+// @route   PATCH /api/auth/language
+// @desc    Update preferred language (mother tongue / comfortable language)
+router.patch(
+  '/language',
+  auth,
+  [body('preferredLanguage').isIn(INDIAN_LANGUAGE_CODES).withMessage('Invalid language selection')],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          message: 'Validation failed',
+          errors: errors.array()
+        });
+      }
+
+      const user = await User.findById(req.user._id);
+      if (!user) {
+        return res.status(404).json({ success: false, message: 'User not found' });
+      }
+
+      user.preferredLanguage = req.body.preferredLanguage;
+      await user.save();
+
+      res.json({
+        success: true,
+        message: 'Language preference updated',
+        data: { user }
+      });
+    } catch (error) {
+      console.error('Update language error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Server error'
+      });
+    }
+  }
+);
 
 // @route   GET /api/auth/me
 // @desc    Get current user

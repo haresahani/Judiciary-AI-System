@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import axios from 'axios';
+import { setI18nLanguage, STORAGE_KEY } from '../i18n/index.js';
 
 const useAuthStore = create(
   persist(
@@ -27,7 +28,8 @@ const useAuthStore = create(
             
             // Set axios default header
             axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-            
+            setI18nLanguage(user.preferredLanguage || 'en-IN');
+
             return { success: true };
           }
         } catch (error) {
@@ -57,7 +59,8 @@ const useAuthStore = create(
             
             // Set axios default header
             axios.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-            
+            setI18nLanguage(user.preferredLanguage || 'en-IN');
+
             return { success: true };
           }
         } catch (error) {
@@ -72,13 +75,19 @@ const useAuthStore = create(
 
       // Logout action
       logout: () => {
-        // Remove axios default header
         delete axios.defaults.headers.common['Authorization'];
-        
-        set({ 
-          user: null, 
-          token: null, 
-          error: null 
+
+        try {
+          const guest = localStorage.getItem(STORAGE_KEY);
+          setI18nLanguage(guest && guest.length ? guest : 'en-IN');
+        } catch {
+          setI18nLanguage('en-IN');
+        }
+
+        set({
+          user: null,
+          token: null,
+          error: null
         });
       },
 
@@ -92,20 +101,45 @@ const useAuthStore = create(
           const response = await axios.get('/api/auth/me');
           
           if (response.data.success) {
-            set({ 
-              user: response.data.data.user, 
-              isLoading: false 
+            const u = response.data.data.user;
+            set({
+              user: u,
+              isLoading: false
             });
+            setI18nLanguage(u.preferredLanguage || 'en-IN');
           }
         } catch (error) {
           console.error('Failed to get current user:', error);
-          // If token is invalid, logout
+          set({ isLoading: false });
           get().logout();
         }
       },
 
       // Clear error
       clearError: () => set({ error: null }),
+
+      updatePreferredLanguage: async (preferredLanguage) => {
+        set({ isLoading: true, error: null });
+        try {
+          const response = await axios.patch('/api/auth/language', { preferredLanguage });
+          if (response.data.success) {
+            const u = response.data.data.user;
+            set({
+              user: u,
+              isLoading: false,
+              error: null
+            });
+            setI18nLanguage(u.preferredLanguage || 'en-IN');
+            return { success: true };
+          }
+        } catch (error) {
+          const errorMessage = error.response?.data?.message || 'Could not update language';
+          set({ isLoading: false, error: errorMessage });
+          return { success: false, error: errorMessage };
+        }
+        set({ isLoading: false });
+        return { success: false };
+      },
 
       // Initialize auth
       initializeAuth: () => {

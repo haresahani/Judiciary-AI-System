@@ -1,5 +1,6 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
+const { INDIAN_LANGUAGE_CODES, DEFAULT_LANGUAGE } = require('../constants/indianLanguages');
 
 const userSchema = new mongoose.Schema({
   name: {
@@ -36,6 +37,12 @@ const userSchema = new mongoose.Schema({
   },
   lastLogin: {
     type: Date
+  },
+  /** Preferred language for interface (Indian regional / English) */
+  preferredLanguage: {
+    type: String,
+    enum: INDIAN_LANGUAGE_CODES,
+    default: DEFAULT_LANGUAGE
   }
 }, {
   timestamps: true

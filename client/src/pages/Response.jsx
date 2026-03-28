@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useCaseStore } from '../store/caseStore'
 import { Upload, X, FileText, ArrowLeft } from 'lucide-react'
 
 const Response = () => {
+  const { t } = useTranslation()
   const { id } = useParams()
   const navigate = useNavigate()
   const { currentCase, isLoading, error, fetchCase, submitResponse } = useCaseStore()
@@ -23,7 +25,7 @@ const Response = () => {
 
   useEffect(() => {
     if (currentCase) {
-      setFormData(prev => ({
+      setFormData((prev) => ({
         ...prev,
         respondentName: currentCase.respondent.name
       }))
@@ -31,12 +33,12 @@ const Response = () => {
   }, [currentCase])
 
   const handleChange = (field, value) => {
-    setFormData(prev => ({
+    setFormData((prev) => ({
       ...prev,
       [field]: value
     }))
     if (errors[field]) {
-      setErrors(prev => ({
+      setErrors((prev) => ({
         ...prev,
         [field]: ''
       }))
@@ -45,50 +47,57 @@ const Response = () => {
 
   const handleFileChange = (e) => {
     const files = Array.from(e.target.files)
-    const validFiles = files.filter(file => {
-      const allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf', 
-                           'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-                           'text/plain']
+    const validFiles = files.filter((file) => {
+      const allowedTypes = [
+        'image/jpeg',
+        'image/png',
+        'image/gif',
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'text/plain'
+      ]
       const isValidType = allowedTypes.includes(file.type)
-      const isValidSize = file.size <= 5 * 1024 * 1024 // 5MB
-      
+      const isValidSize = file.size <= 5 * 1024 * 1024
+
       if (!isValidType) {
-        alert(`${file.name} is not a valid file type. Only images, PDFs, and documents are allowed.`)
+        alert(t('response.invalidType', { name: file.name }))
         return false
       }
       if (!isValidSize) {
-        alert(`${file.name} is too large. Maximum file size is 5MB.`)
+        alert(t('response.tooLarge', { name: file.name }))
         return false
       }
       return true
     })
 
-    setEvidenceFiles(prev => [...prev, ...validFiles].slice(0, 3)) // Max 3 files
+    setEvidenceFiles((prev) => [...prev, ...validFiles].slice(0, 3))
   }
 
   const removeFile = (index) => {
-    setEvidenceFiles(prev => prev.filter((_, i) => i !== index))
+    setEvidenceFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
   const validateForm = () => {
-    const newErrors = {}
+    const e = {}
+    const err = 'response.errors'
 
     if (!formData.respondentName.trim()) {
-      newErrors.respondentName = 'Respondent name is required'
+      e.respondentName = t(`${err}.nameRequired`)
     }
 
     if (!formData.response.trim()) {
-      newErrors.response = 'Response is required'
+      e.response = t(`${err}.responseRequired`)
     } else if (formData.response.length > 5000) {
-      newErrors.response = 'Response cannot exceed 5000 characters'
+      e.response = t(`${err}.responseLong`)
     }
 
-    return newErrors
+    return e
   }
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+
     const newErrors = validateForm()
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors)
@@ -112,7 +121,7 @@ const Response = () => {
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="text-center py-12">
             <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-government-blue"></div>
-            <p className="mt-4 text-gray-600">Loading case details...</p>
+            <p className="mt-4 text-gray-600">{t('response.loading')}</p>
           </div>
         </div>
       </div>
@@ -123,9 +132,7 @@ const Response = () => {
     return (
       <div className="min-h-screen bg-light-gray">
         <div className="max-w-4xl mx-auto px-4 py-8">
-          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">
-            {error}
-          </div>
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">{error}</div>
         </div>
       </div>
     )
@@ -137,9 +144,9 @@ const Response = () => {
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="text-center py-12">
             <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Case not found</h3>
+            <h3 className="text-lg font-medium text-gray-900 mb-2">{t('response.notFound')}</h3>
             <Link to="/dashboard" className="btn-primary">
-              Back to Dashboard
+              {t('response.backDashboard')}
             </Link>
           </div>
         </div>
@@ -152,11 +159,11 @@ const Response = () => {
       <div className="min-h-screen bg-light-gray">
         <div className="max-w-4xl mx-auto px-4 py-8">
           <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 px-4 py-3 rounded-sm">
-            This case is not accepting responses at this time.
+            {t('response.notAccepting')}
           </div>
           <div className="mt-4">
             <Link to={`/case/${id}`} className="btn-primary">
-              Back to Case Details
+              {t('response.backCase')}
             </Link>
           </div>
         </div>
@@ -167,55 +174,52 @@ const Response = () => {
   return (
     <div className="min-h-screen bg-light-gray">
       <div className="max-w-4xl mx-auto px-4 py-8">
-        {/* Header */}
         <div className="mb-8">
           <Link to={`/case/${id}`} className="btn-secondary inline-flex items-center space-x-2 mb-4">
             <ArrowLeft className="w-4 h-4" />
-            <span>Back to Case Details</span>
+            <span>{t('response.backCase')}</span>
           </Link>
           <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Submit Response - Case {currentCase.caseId}
+            {t('response.title', { id: currentCase.caseId })}
           </h1>
           <p className="text-gray-600">
-            Provide your response to the complaint filed by {currentCase.complainant.name}
+            {t('response.intro', { name: currentCase.complainant.name })}
           </p>
         </div>
 
-        {/* Case Summary */}
         <div className="card mb-6">
           <div className="p-6">
-            <h2 className="text-lg font-semibold mb-4">Case Summary</h2>
+            <h2 className="text-lg font-semibold mb-4">{t('response.caseSummary')}</h2>
             <div className="grid md:grid-cols-2 gap-4">
               <div>
-                <h3 className="font-medium text-sm text-gray-500 mb-1">Complainant</h3>
+                <h3 className="font-medium text-sm text-gray-500 mb-1">{t('response.complainant')}</h3>
                 <p className="font-medium">{currentCase.complainant.name}</p>
               </div>
               <div>
-                <h3 className="font-medium text-sm text-gray-500 mb-1">Dispute Type</h3>
-                <p className="font-medium">{currentCase.disputeType.replace('_', ' ')}</p>
+                <h3 className="font-medium text-sm text-gray-500 mb-1">{t('response.disputeType')}</h3>
+                <p className="font-medium">{t(`disputeTypes.${currentCase.disputeType}`)}</p>
               </div>
               <div className="md:col-span-2">
-                <h3 className="font-medium text-sm text-gray-500 mb-1">Complaint Summary</h3>
+                <h3 className="font-medium text-sm text-gray-500 mb-1">{t('response.complaintSummary')}</h3>
                 <p className="text-gray-700 line-clamp-3">{currentCase.description}</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* Response Form */}
         <form onSubmit={handleSubmit} className="space-y-6">
           <div className="card">
             <div className="p-6">
-              <h2 className="text-lg font-semibold mb-4">Your Response</h2>
+              <h2 className="text-lg font-semibold mb-4">{t('response.yourResponse')}</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="label-field">Your Name *</label>
+                  <label className="label-field">{t('response.yourName')}</label>
                   <input
                     type="text"
                     value={formData.respondentName}
                     onChange={(e) => handleChange('respondentName', e.target.value)}
                     className={`input-field ${errors.respondentName ? 'border-red-500' : ''}`}
-                    placeholder="Enter your full name"
+                    placeholder={t('response.namePlaceholder')}
                     readOnly={!!currentCase.respondent.name}
                   />
                   {errors.respondentName && (
@@ -224,41 +228,34 @@ const Response = () => {
                 </div>
 
                 <div>
-                  <label className="label-field">Response *</label>
+                  <label className="label-field">{t('response.response')}</label>
                   <textarea
                     value={formData.response}
                     onChange={(e) => handleChange('response', e.target.value)}
                     className={`input-field ${errors.response ? 'border-red-500' : ''}`}
                     rows={8}
-                    placeholder="Provide your detailed response to the complaint. Be clear and specific in your answer."
+                    placeholder={t('response.responsePlaceholder')}
                     maxLength={5000}
                   />
                   <div className="text-sm text-gray-600 mt-1">
-                    {formData.response.length}/5000 characters
+                    {t('response.chars', { count: formData.response.length })}
                   </div>
-                  {errors.response && (
-                    <p className="text-red-600 text-sm mt-1">{errors.response}</p>
-                  )}
+                  {errors.response && <p className="text-red-600 text-sm mt-1">{errors.response}</p>}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Supporting Documents */}
           <div className="card">
             <div className="p-6">
-              <h2 className="text-lg font-semibold mb-4">Supporting Documents (Optional)</h2>
+              <h2 className="text-lg font-semibold mb-4">{t('response.supportingDocs')}</h2>
               <div className="space-y-4">
                 <div>
-                  <label className="label-field">Upload Evidence</label>
+                  <label className="label-field">{t('response.uploadEvidence')}</label>
                   <div className="border-2 border-dashed border-border-gray rounded-lg p-6 text-center">
                     <Upload className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-                    <p className="text-gray-600 mb-2">
-                      Click to upload or drag and drop
-                    </p>
-                    <p className="text-sm text-gray-500 mb-4">
-                      PDF, DOC, DOCX, TXT, JPG, PNG, GIF (Max 5MB per file, max 3 files)
-                    </p>
+                    <p className="text-gray-600 mb-2">{t('response.uploadHint')}</p>
+                    <p className="text-sm text-gray-500 mb-4">{t('response.uploadTypes')}</p>
                     <input
                       type="file"
                       multiple
@@ -267,18 +264,15 @@ const Response = () => {
                       className="hidden"
                       id="file-upload"
                     />
-                    <label
-                      htmlFor="file-upload"
-                      className="btn-secondary cursor-pointer"
-                    >
-                      Select Files
+                    <label htmlFor="file-upload" className="btn-secondary cursor-pointer">
+                      {t('response.selectFiles')}
                     </label>
                   </div>
                 </div>
 
                 {evidenceFiles.length > 0 && (
                   <div>
-                    <h3 className="font-medium mb-2">Selected Files:</h3>
+                    <h3 className="font-medium mb-2">{t('response.selectedFiles')}</h3>
                     <div className="space-y-2">
                       {evidenceFiles.map((file, index) => (
                         <div key={index} className="flex items-center justify-between bg-gray-50 p-3 rounded">
@@ -307,40 +301,31 @@ const Response = () => {
             </div>
           </div>
 
-          {/* Important Notice */}
           <div className="bg-blue-50 border border-blue-200 rounded-sm p-4">
-            <h3 className="font-semibold text-blue-900 mb-2">Important Notice</h3>
+            <h3 className="font-semibold text-blue-900 mb-2">{t('response.importantTitle')}</h3>
             <ul className="text-sm text-blue-800 space-y-1">
-              <li>• Your response will be reviewed by the AI system and/or administrative staff</li>
-              <li>• Provide accurate and truthful information</li>
-              <li>• Supporting documents help strengthen your case</li>
-              <li>• Once submitted, you cannot modify your response</li>
-              <li>• False statements may have legal consequences</li>
+              <li>• {t('response.important1')}</li>
+              <li>• {t('response.important2')}</li>
+              <li>• {t('response.important3')}</li>
+              <li>• {t('response.important4')}</li>
+              <li>• {t('response.important5')}</li>
             </ul>
           </div>
 
-          {/* Error Message */}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">
-              {error}
-            </div>
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">{error}</div>
           )}
 
-          {/* Submit Buttons */}
           <div className="flex space-x-4">
             <button
               type="submit"
               disabled={isLoading}
               className="btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'Submitting...' : 'Submit Response'}
+              {isLoading ? t('response.submitting') : t('response.submit')}
             </button>
-            <button
-              type="button"
-              onClick={() => navigate(`/case/${id}`)}
-              className="btn-secondary"
-            >
-              Cancel
+            <button type="button" onClick={() => navigate(`/case/${id}`)} className="btn-secondary">
+              {t('response.cancel')}
             </button>
           </div>
         </form>

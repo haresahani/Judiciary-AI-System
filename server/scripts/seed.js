@@ -11,28 +11,32 @@ const seedUsers = [
     email: 'admin@nyayaai.gov.in',
     mobile: '9876543210',
     password: 'admin123',
-    role: 'ADMIN'
+    role: 'ADMIN',
+    preferredLanguage: 'en-IN'
   },
   {
     name: 'Rajesh Kumar',
     email: 'rajesh.kumar@email.com',
     mobile: '9876543211',
     password: 'user123',
-    role: 'USER'
+    role: 'USER',
+    preferredLanguage: 'hi'
   },
   {
     name: 'Priya Sharma',
     email: 'priya.sharma@email.com',
     mobile: '9876543212',
     password: 'user123',
-    role: 'USER'
+    role: 'USER',
+    preferredLanguage: 'ta'
   },
   {
     name: 'Amit Patel',
     email: 'amit.patel@email.com',
     mobile: '9876543213',
     password: 'user123',
-    role: 'USER'
+    role: 'USER',
+    preferredLanguage: 'gu'
   }
 ];
 

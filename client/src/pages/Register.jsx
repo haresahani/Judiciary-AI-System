@@ -1,15 +1,32 @@
 import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { useTranslation } from 'react-i18next'
 import { useAuthStore } from '../store/authStore'
+import { INDIAN_LANGUAGES, DEFAULT_LANGUAGE } from '../utils/indianLanguages'
+import { STORAGE_KEY } from '../i18n/index.js'
+import { setI18nLanguage } from '../i18n/index.js'
+import { LanguagePicker } from '../components/LanguagePicker'
 import { Scale, Eye, EyeOff } from 'lucide-react'
 
 const Register = () => {
+  const { t } = useTranslation()
+  const initialLang = (() => {
+    try {
+      const s = localStorage.getItem(STORAGE_KEY)
+      if (s && INDIAN_LANGUAGES.some((l) => l.code === s)) return s
+    } catch {
+      /* ignore */
+    }
+    return DEFAULT_LANGUAGE
+  })()
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     mobile: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    preferredLanguage: initialLang
   })
   const [showPassword, setShowPassword] = useState(false)
   const [errors, setErrors] = useState({})
@@ -18,14 +35,18 @@ const Register = () => {
   const navigate = useNavigate()
 
   const handleChange = (e) => {
+    const { name, value } = e.target
     setFormData({
       ...formData,
-      [e.target.name]: e.target.value
+      [name]: value
     })
-    if (errors[e.target.name]) {
+    if (name === 'preferredLanguage') {
+      setI18nLanguage(value)
+    }
+    if (errors[name]) {
       setErrors({
         ...errors,
-        [e.target.name]: ''
+        [name]: ''
       })
     }
     if (error) clearError()
@@ -35,29 +56,29 @@ const Register = () => {
     const newErrors = {}
 
     if (!formData.name.trim()) {
-      newErrors.name = 'Name is required'
+      newErrors.name = t('register.errors.name')
     }
 
     if (!formData.email.trim()) {
-      newErrors.email = 'Email is required'
+      newErrors.email = t('register.errors.emailRequired')
     } else if (!/\S+@\S+\.\S+/.test(formData.email)) {
-      newErrors.email = 'Email is invalid'
+      newErrors.email = t('register.errors.emailInvalid')
     }
 
     if (!formData.mobile.trim()) {
-      newErrors.mobile = 'Mobile number is required'
+      newErrors.mobile = t('register.errors.mobileRequired')
     } else if (!/^[6-9]\d{9}$/.test(formData.mobile)) {
-      newErrors.mobile = 'Mobile number must be 10 digits starting with 6-9'
+      newErrors.mobile = t('register.errors.mobileInvalid')
     }
 
     if (!formData.password) {
-      newErrors.password = 'Password is required'
+      newErrors.password = t('register.errors.passwordRequired')
     } else if (formData.password.length < 6) {
-      newErrors.password = 'Password must be at least 6 characters'
+      newErrors.password = t('register.errors.passwordShort')
     }
 
     if (formData.password !== formData.confirmPassword) {
-      newErrors.confirmPassword = 'Passwords do not match'
+      newErrors.confirmPassword = t('register.errors.confirmMismatch')
     }
 
     return newErrors
@@ -65,7 +86,7 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault()
-    
+
     const newErrors = validateForm()
     if (Object.keys(newErrors).length > 0) {
       setErrors(newErrors)
@@ -73,7 +94,10 @@ const Register = () => {
     }
 
     const { confirmPassword, ...registerData } = formData
-    const result = await register(registerData)
+    const result = await register({
+      ...registerData,
+      preferredLanguage: registerData.preferredLanguage || DEFAULT_LANGUAGE
+    })
     if (result.success) {
       navigate('/dashboard')
     }
@@ -82,23 +106,23 @@ const Register = () => {
   return (
     <div className="min-h-screen bg-light-gray flex items-center justify-center py-12 px-4">
       <div className="max-w-md w-full">
-        {/* Header */}
+        <div className="flex justify-end mb-4">
+          <LanguagePicker variant="dark" />
+        </div>
         <div className="text-center mb-8">
           <div className="flex items-center justify-center space-x-2 mb-4">
             <Scale className="w-10 h-10 text-government-blue" />
-            <h1 className="text-2xl font-bold text-government-blue">NyayaAI</h1>
+            <h1 className="text-2xl font-bold text-government-blue">{t('common.appName')}</h1>
           </div>
-          <h2 className="text-xl font-semibold text-gray-900">Create Account</h2>
-          <p className="text-gray-600 mt-2">Register for dispute resolution services</p>
+          <h2 className="text-xl font-semibold text-gray-900">{t('register.title')}</h2>
+          <p className="text-gray-600 mt-2">{t('register.subtitle')}</p>
         </div>
 
-        {/* Registration Form */}
         <div className="card p-6">
           <form onSubmit={handleSubmit} className="space-y-4">
-            {/* Name */}
             <div>
               <label htmlFor="name" className="label-field">
-                Full Name
+                {t('register.fullName')}
               </label>
               <input
                 type="text"
@@ -107,18 +131,15 @@ const Register = () => {
                 value={formData.name}
                 onChange={handleChange}
                 className={`input-field ${errors.name ? 'border-red-500' : ''}`}
-                placeholder="Enter your full name"
+                placeholder={t('register.namePlaceholder')}
                 required
               />
-              {errors.name && (
-                <p className="text-red-600 text-sm mt-1">{errors.name}</p>
-              )}
+              {errors.name && <p className="text-red-600 text-sm mt-1">{errors.name}</p>}
             </div>
 
-            {/* Email */}
             <div>
               <label htmlFor="email" className="label-field">
-                Email Address
+                {t('register.email')}
               </label>
               <input
                 type="email"
@@ -127,18 +148,35 @@ const Register = () => {
                 value={formData.email}
                 onChange={handleChange}
                 className={`input-field ${errors.email ? 'border-red-500' : ''}`}
-                placeholder="Enter your email address"
+                placeholder={t('register.emailPlaceholder')}
                 required
               />
-              {errors.email && (
-                <p className="text-red-600 text-sm mt-1">{errors.email}</p>
-              )}
+              {errors.email && <p className="text-red-600 text-sm mt-1">{errors.email}</p>}
             </div>
 
-            {/* Mobile */}
+            <div>
+              <label htmlFor="preferredLanguage" className="label-field">
+                {t('register.preferredLanguage')}
+              </label>
+              <select
+                id="preferredLanguage"
+                name="preferredLanguage"
+                value={formData.preferredLanguage}
+                onChange={handleChange}
+                className="input-field"
+              >
+                {INDIAN_LANGUAGES.map((lang) => (
+                  <option key={lang.code} value={lang.code}>
+                    {lang.label}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-gray-500 mt-1">{t('register.langHint')}</p>
+            </div>
+
             <div>
               <label htmlFor="mobile" className="label-field">
-                Mobile Number
+                {t('register.mobile')}
               </label>
               <input
                 type="tel"
@@ -147,19 +185,16 @@ const Register = () => {
                 value={formData.mobile}
                 onChange={handleChange}
                 className={`input-field ${errors.mobile ? 'border-red-500' : ''}`}
-                placeholder="Enter 10-digit mobile number"
+                placeholder={t('register.mobilePlaceholder')}
                 maxLength={10}
                 required
               />
-              {errors.mobile && (
-                <p className="text-red-600 text-sm mt-1">{errors.mobile}</p>
-              )}
+              {errors.mobile && <p className="text-red-600 text-sm mt-1">{errors.mobile}</p>}
             </div>
 
-            {/* Password */}
             <div>
               <label htmlFor="password" className="label-field">
-                Password
+                {t('register.password')}
               </label>
               <div className="relative">
                 <input
@@ -169,7 +204,7 @@ const Register = () => {
                   value={formData.password}
                   onChange={handleChange}
                   className={`input-field pr-10 ${errors.password ? 'border-red-500' : ''}`}
-                  placeholder="Create a password (min 6 characters)"
+                  placeholder={t('register.passwordPlaceholder')}
                   required
                 />
                 <button
@@ -180,15 +215,12 @@ const Register = () => {
                   {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
                 </button>
               </div>
-              {errors.password && (
-                <p className="text-red-600 text-sm mt-1">{errors.password}</p>
-              )}
+              {errors.password && <p className="text-red-600 text-sm mt-1">{errors.password}</p>}
             </div>
 
-            {/* Confirm Password */}
             <div>
               <label htmlFor="confirmPassword" className="label-field">
-                Confirm Password
+                {t('register.confirmPassword')}
               </label>
               <input
                 type="password"
@@ -197,7 +229,7 @@ const Register = () => {
                 value={formData.confirmPassword}
                 onChange={handleChange}
                 className={`input-field ${errors.confirmPassword ? 'border-red-500' : ''}`}
-                placeholder="Confirm your password"
+                placeholder={t('register.confirmPlaceholder')}
                 required
               />
               {errors.confirmPassword && (
@@ -205,42 +237,38 @@ const Register = () => {
               )}
             </div>
 
-            {/* Error Message */}
             {error && (
               <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-sm">
                 {error}
               </div>
             )}
 
-            {/* Submit Button */}
             <button
               type="submit"
               disabled={isLoading}
               className="w-full btn-primary disabled:opacity-50 disabled:cursor-not-allowed"
             >
-              {isLoading ? 'Creating Account...' : 'Create Account'}
+              {isLoading ? t('register.creating') : t('register.createAccount')}
             </button>
           </form>
 
-          {/* Links */}
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
-              Already have an account?{' '}
+              {t('register.haveAccount')}{' '}
               <Link to="/login" className="text-government-blue hover:underline font-medium">
-                Sign In
+                {t('register.signIn')}
               </Link>
             </p>
           </div>
         </div>
 
-        {/* Terms Notice */}
         <div className="mt-6 bg-gray-50 border border-border-gray rounded-sm p-4">
-          <h3 className="font-semibold text-gray-900 mb-2">Terms & Conditions</h3>
+          <h3 className="font-semibold text-gray-900 mb-2">{t('register.termsTitle')}</h3>
           <ul className="text-sm text-gray-600 space-y-1">
-            <li>• By registering, you agree to the terms of service</li>
-            <li>• You must provide accurate and truthful information</li>
-            <li>• Your account is for personal use only</li>
-            <li>• Government verification may be required for certain services</li>
+            <li>• {t('register.terms1')}</li>
+            <li>• {t('register.terms2')}</li>
+            <li>• {t('register.terms3')}</li>
+            <li>• {t('register.terms4')}</li>
           </ul>
         </div>
       </div>
