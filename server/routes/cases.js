@@ -1,8 +1,9 @@
 const express = require('express');
 const { body, validationResult } = require('express-validator');
 const Case = require('../models/Case');
-const { auth, adminAuth } = require('../middleware/auth');
+const { auth } = require('../middleware/auth');
 const upload = require('../middleware/upload');
+const { analyzeCase } = require('../services/aiService');
 const router = express.Router();
 
 const DISPUTE_TYPES = [
@@ -105,12 +106,18 @@ router.post('/', auth, upload.array('evidenceFiles', 5), [
 
     await newCase.save();
 
-    // Add initial timeline entry
     await newCase.addTimelineEntry('CASE_CREATED', 'Case filed successfully', req.user.name);
 
-    // Trigger AI analysis (will be handled by AI service)
-    newCase.status = 'AI_ANALYSIS';
+    const aiAnalysis = await analyzeCase(newCase);
+    newCase.aiAnalysis = aiAnalysis;
+    newCase.status = 'RESPONSE_PENDING';
     await newCase.save();
+
+    await newCase.addTimelineEntry(
+      'AI_ANALYSIS_COMPLETED',
+      'AI Level 0 Judge analysis completed',
+      'AI System'
+    );
 
     res.status(201).json({
       success: true,
@@ -313,6 +320,7 @@ router.post('/:id/accept', auth, async (req, res) => {
     }
 
     caseDoc.status = 'RESOLVED';
+    caseDoc.resolutionAuthority = 'USER_ACCEPTED_AI';
     caseDoc.finalDecision = {
       decision: caseDoc.aiAnalysis.decision,
       reasoning: caseDoc.aiAnalysis.summary,
@@ -378,45 +386,6 @@ router.post('/:id/escalate', auth, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Server error while escalating case'
-    });
-  }
-});
-
-// @route   GET /api/cases/admin/all
-// @desc    Get all cases for admin
-router.get('/admin/all', adminAuth, async (req, res) => {
-  try {
-    const { status, page = 1, limit = 10 } = req.query;
-    const filter = {};
-    
-    if (status) {
-      filter.status = status;
-    }
-
-    const cases = await Case.find(filter)
-      .sort({ createdAt: -1 })
-      .limit(limit * 1)
-      .skip((page - 1) * limit)
-      .populate('createdBy', 'name email');
-
-    const total = await Case.countDocuments(filter);
-
-    res.json({
-      success: true,
-      data: {
-        cases,
-        pagination: {
-          current: page,
-          pages: Math.ceil(total / limit),
-          total
-        }
-      }
-    });
-  } catch (error) {
-    console.error('Get admin cases error:', error);
-    res.status(500).json({
-      success: false,
-      message: 'Server error while fetching cases'
     });
   }
 });

@@ -76,4 +76,12 @@
   .status-escalated {
     @apply bg-red-100 text-red-800;
   }
+
+  .admin-row-escalated {
+    @apply bg-red-50 border-l-4 border-l-red-600;
+  }
+
+  .admin-row-high {
+    @apply bg-amber-50 border-l-4 border-l-amber-500;
+  }
 }

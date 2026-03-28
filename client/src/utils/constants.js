@@ -12,7 +12,7 @@ export const API_ENDPOINTS = {
     RESPOND: (id) => `/cases/${id}/respond`,
     ACCEPT: (id) => `/cases/${id}/accept`,
     ESCALATE: (id) => `/cases/${id}/escalate`,
-    ADMIN_ALL: '/cases/admin/all'
+    ADMIN_CASES: '/api/admin/cases'
   },
   AI: {
     ANALYZE_CASE: '/ai/analyze-case',

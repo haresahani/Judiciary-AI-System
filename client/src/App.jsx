@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from './store/authStore'
 import Navbar from './components/Navbar'
 import Home from './pages/Home'
@@ -9,11 +9,16 @@ import Dashboard from './pages/Dashboard'
 import FileCase from './pages/FileCase'
 import CaseDetail from './pages/CaseDetail'
 import Response from './pages/Response'
-import AdminPanel from './pages/AdminPanel'
+import AdminLayout from './pages/admin/AdminLayout'
+import AdminQueue from './pages/admin/AdminQueue'
+import AdminAnalytics from './pages/admin/AdminAnalytics'
+import AdminReports from './pages/admin/AdminReports'
 import ProtectedRoute from './components/ProtectedRoute'
 
 function App() {
   const { user, initializeAuth } = useAuthStore()
+  const location = useLocation()
+  const hideNavbar = location.pathname.startsWith('/admin')
 
   useEffect(() => {
     initializeAuth()
@@ -21,7 +26,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-light-gray">
-      {user && <Navbar />}
+      {user && !hideNavbar && <Navbar />}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/login" element={<Login />} />
@@ -48,9 +53,14 @@ function App() {
         } />
         <Route path="/admin" element={
           <ProtectedRoute requireAdmin={true}>
-            <AdminPanel />
+            <AdminLayout />
           </ProtectedRoute>
-        } />
+        }>
+          <Route index element={<Navigate to="queue" replace />} />
+          <Route path="queue" element={<AdminQueue />} />
+          <Route path="analytics" element={<AdminAnalytics />} />
+          <Route path="reports" element={<AdminReports />} />
+        </Route>
       </Routes>
     </div>
   )

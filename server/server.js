@@ -8,6 +8,7 @@ require('dotenv').config();
 
 const authRoutes = require('./routes/auth');
 const caseRoutes = require('./routes/cases');
+const adminRoutes = require('./routes/admin');
 const aiRoutes = require('./routes/ai');
 
 const app = express();
@@ -44,6 +45,7 @@ mongoose.connect(process.env.MONGO_URI, {
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/cases', caseRoutes);
+app.use('/api/admin', adminRoutes);
 app.use('/api/ai', aiRoutes);
 
 // Health check

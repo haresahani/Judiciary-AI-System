@@ -53,6 +53,9 @@ const seedCases = [
     disputeType: 'CONSUMER_DISPUTE',
     description: 'I purchased a washing machine from ABC Electronics on 15th January 2024 for ₹25,000. The machine stopped working within 2 weeks of purchase. I have contacted their customer service multiple times but they have not provided any resolution. The warranty is still valid but they are refusing to repair or replace the defective product. I have all the purchase documents and warranty card.',
     status: 'RESOLVED',
+    priority: 'LOW',
+    resolutionAuthority: 'USER_ACCEPTED_AI',
+    reviewDeadline: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
     aiAnalysis: {
       summary: 'Consumer dispute regarding defective washing machine within warranty period. Customer has valid purchase documents and warranty card. Company has failed to provide after-sales service.',
       decision: 'Based on the Consumer Protection Act 2019, the company is liable to repair or replace the defective product within the warranty period. The consumer is entitled to compensation for the inconvenience caused.',
@@ -82,6 +85,8 @@ const seedCases = [
     disputeType: 'PROPERTY_DISPUTE',
     description: 'I booked a flat with XYZ Builders in December 2023 with a booking amount of ₹5,00,000. The builder promised possession by December 2024 but now they are delaying the project indefinitely. They are not providing any clear timeline for completion and are not responding to my queries. I want either possession of the flat as promised or refund of my booking amount with interest.',
     status: 'UNDER_REVIEW',
+    priority: 'HIGH',
+    reviewDeadline: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
     aiAnalysis: {
       summary: 'Property dispute involving delayed possession of booked flat. Builder has not provided clear timeline for project completion.',
       decision: 'As per RERA regulations, builders are liable to pay penalty for delayed possession. The buyer has the right to either get possession with compensation or seek refund with interest.',
@@ -105,6 +110,8 @@ const seedCases = [
     disputeType: 'EMPLOYMENT_DISPUTE',
     description: 'I was working with Tech Solutions Ltd for 3 years as a Senior Developer. On 1st February 2024, I was terminated from my job without any proper notice period or reason. The company has not paid my salary for the last month and has refused to give me my experience letter and relieving letter. I have all the communication records and employment contract.',
     status: 'RESPONSE_PENDING',
+    priority: 'MEDIUM',
+    reviewDeadline: new Date(Date.now() + 10 * 24 * 60 * 60 * 1000),
     aiAnalysis: {
       summary: 'Employment dispute involving wrongful termination and non-payment of dues. Company has not provided proper notice or documentation.',
       decision: 'As per labor laws, termination without proper notice and non-payment of salary is illegal. The employee is entitled to salary dues, notice period pay, and necessary documentation.',

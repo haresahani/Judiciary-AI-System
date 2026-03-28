@@ -13,7 +13,8 @@ const Navbar = () => {
     navigate('/')
   }
 
-  const isActive = (path) => location.pathname === path
+  const isActive = (path) =>
+    path === '/admin' ? location.pathname.startsWith('/admin') : location.pathname === path
 
   return (
     <header className="header-bar">
@@ -54,10 +55,10 @@ const Navbar = () => {
             </Link>
             {user?.role === 'ADMIN' && (
               <Link
-                to="/admin"
+                to="/admin/queue"
                 className={`px-3 py-2 rounded-sm text-sm font-medium transition-colors ${
-                  isActive('/admin') 
-                    ? 'bg-blue-800 text-white' 
+                  isActive('/admin')
+                    ? 'bg-blue-800 text-white'
                     : 'text-blue-100 hover:bg-blue-700 hover:text-white'
                 }`}
               >

@@ -190,32 +190,6 @@ const useCaseStore = create((set, get) => ({
     }
   },
 
-  // Admin: Fetch all cases
-  fetchAllCases: async (page = 1, status = '') => {
-    set({ isLoading: true, error: null });
-    try {
-      const params = new URLSearchParams();
-      if (page > 1) params.append('page', page);
-      if (status) params.append('status', status);
-
-      const response = await axios.get(`/api/cases/admin/all?${params}`);
-      
-      if (response.data.success) {
-        set({ 
-          cases: response.data.data.cases,
-          pagination: response.data.data.pagination,
-          isLoading: false 
-        });
-      }
-    } catch (error) {
-      const errorMessage = error.response?.data?.message || 'Failed to fetch cases';
-      set({ 
-        isLoading: false, 
-        error: errorMessage 
-      });
-    }
-  },
-
   // Clear current case
   clearCurrentCase: () => set({ currentCase: null }),
 
